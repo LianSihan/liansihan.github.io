@@ -4,13 +4,13 @@ import { Kit, sign, font, INK } from './kit.js';
 import { CENTRE, WORLD_RADIUS, rampHeight, terrainHeight, routeTo, dock } from './map.js';
 
 const LIME = '#86d13d', LIME_DARK = '#5e9e2b', GLASS = '#2b3a40', WHITE = '#f7f5ee';
-const FLOAT = -0.35; // how low the hull sits in the water
+const WATERLINE = -0.35; // ground lower than this counts as sea
+const ON_DUCK = 0.3; // how high the bus rides once the duck is up
 
 function buildBody() {
   const k = new Kit(0.07);
-  // The model faces +z. Boat hull first, bus on top.
-  k.box(0, 0.35, -0.1, 2.3, 0.55, 5.4, '#e8542f');
-  k.box(0, 0.35, 2.85, 1.7, 0.45, 0.6, '#e8542f');
+  // The model faces +z.
+  k.box(0, 0.35, 0, 2.3, 0.55, 5.45, '#e8542f');
   k.box(0, 0.9, 0, 2.2, 1.25, 5.3, LIME);
   k.box(0, 2.15, 0, 2.2, 0.22, 5.3, LIME_DARK);
   k.box(0, 2.37, -0.05, 2.2, 1.15, 5.2, LIME);
@@ -29,10 +29,27 @@ function buildBody() {
   k.box(0, 1.35, 2.64, 1.85, 0.75, 0.06, GLASS, { outline: 0 });
   k.box(0, 2.78, 2.54, 1.85, 0.6, 0.06, GLASS, { outline: 0 });
   k.box(0, 1.35, -2.64, 1.5, 0.6, 0.06, GLASS, { outline: 0 });
-  // Life rings, because it does go in the sea.
-  for (const z of [-1.75, 1.75]) {
-    k.add(new THREE.TorusGeometry(0.42, 0.14, 6, 12), WHITE, 0, 3.75, z, { rx: Math.PI / 2, outline: 0.04 });
+  k.box(0, 3.66, -1.2, 1.2, 0.22, 1.5, '#d9d4c7', { outline: 0.05 }); // aircon
+  return k.build();
+}
+
+/** The inflatable that pops up from under the bus when it reaches the sea. */
+function buildDuck() {
+  const k = new Kit(0.08), yellow = '#ffd02b', orange = '#f2761b';
+  const loop = Array.from({ length: 20 }, (_, i) => {
+    const a = (i / 20) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); // a squarish oval, to fit a bus
+    return new THREE.Vector3(Math.sign(c) * Math.abs(c) ** 0.6 * 1.75, 0, Math.sign(s) * Math.abs(s) ** 0.6 * 3.2);
+  });
+  k.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(loop, true), 36, 0.74, 8, true), yellow, 0, 0.42, 0);
+  k.ball(0, 1.35, 3.95, 0.95, yellow, { squash: [0.95, 1.1, 0.9] });
+  k.ball(0, 2.75, 4.2, 1.12, yellow);
+  k.add(new THREE.CylinderGeometry(0.34, 0.6, 0.85, 8), orange, 0, 2.55, 5.5, { rx: Math.PI / 2 });
+  for (const s of [-1, 1]) {
+    k.ball(s * 0.55, 3.1, 5.0, 0.24, '#ffffff', { outline: 0.04 });
+    k.ball(s * 0.58, 3.1, 5.2, 0.13, INK, { outline: 0 });
+    k.ball(s * 2.35, 0.95, -0.3, 0.85, '#ffdf63', { squash: [0.35, 0.6, 1.5] }); // wings
   }
+  k.cone(0, 0.7, -4.05, 0.7, 1.5, yellow, { sides: 6, rx: -0.75 });
   return k.build();
 }
 
@@ -43,6 +60,8 @@ export class Bus {
     this.heading = 0;
     this.speed = 0;
     this.afloat = 0;
+    this.duck = 0; // 0 is packed away, 1 is fully blown up
+    this.puff = 0; // how fast it is inflating
     this.path = null;
     this.arrived = null; // set for one frame when the self-driving bus pulls in
     this.braking = false;
@@ -51,6 +70,8 @@ export class Bus {
     this.tilt = new THREE.Group();
     this.root.add(this.tilt);
     this.tilt.add(buildBody());
+    this.inflatable = buildDuck();
+    this.tilt.add(this.inflatable);
 
     // The destination board, front, back and on both sides, like the real ones.
     this.boards = [
@@ -96,7 +117,9 @@ export class Bus {
   }
 
   place(x, z, heading) {
-    this.pos.set(x, Math.max(terrainHeight(x, z), FLOAT), z);
+    this.pos.set(x, Math.max(terrainHeight(x, z), WATERLINE), z);
+    this.afloat = this.duck = terrainHeight(x, z) < WATERLINE ? 1 : 0;
+    this.puff = 0;
     this.vel.set(0, 0, 0);
     this.heading = heading;
     this.path = null;
@@ -148,8 +171,16 @@ export class Bus {
     }
     const power = Math.min(1, Math.hypot(stick.x, stick.z));
     const ground = Math.max(terrainHeight(this.pos.x, this.pos.z), rampHeight(this.pos.x, this.pos.z));
-    this.afloat += ((ground < FLOAT ? 1 : 0) - this.afloat) * Math.min(1, dt * 6);
-    const floor = Math.max(ground, FLOAT + Math.sin(time * 2.2) * 0.07 * this.afloat);
+    const wet = ground < WATERLINE;
+    this.afloat += ((wet ? 1 : 0) - this.afloat) * Math.min(1, dt * 6);
+    // The duck is on a loose spring, so it overshoots and wobbles as it fills
+    this.popped = wet && this.duck < 0.2 && this.puff <= 0.5;
+    if (this.popped) this.puff = 4;
+    this.puff += ((wet ? 1 : 0) - this.duck) * 170 * dt - this.puff * 10 * dt;
+    this.duck = Math.max(0, this.duck + this.puff * dt);
+    if (!this.duck) this.puff = 0;
+    const ride = this.ride + Math.sin(time * 2.2) * 0.09 * this.afloat;
+    const floor = Math.max(ground, ride);
     const airborne = this.pos.y > floor + 0.25;
 
     // Point the stick where you want to go; the bus turns and drives there.
@@ -199,7 +230,7 @@ export class Bus {
     }
 
     // Up and down: follow the ground, and fly off the top of ramps.
-    const under = Math.max(terrainHeight(this.pos.x, this.pos.z), rampHeight(this.pos.x, this.pos.z), floor === ground ? FLOAT : floor);
+    const under = Math.max(terrainHeight(this.pos.x, this.pos.z), rampHeight(this.pos.x, this.pos.z), ride);
     this.vel.y -= 26 * dt;
     let y = this.pos.y + this.vel.y * dt;
     if (y <= under) {
@@ -214,8 +245,14 @@ export class Bus {
     this.sync(dt, turn, time, airborne);
   }
 
+  get ride() { return WATERLINE + (ON_DUCK - WATERLINE) * Math.min(1.15, this.duck); }
+
   sync(dt, turn, time = 0, airborne = false) {
-    const h = (x, z) => Math.max(terrainHeight(x, z), rampHeight(x, z), FLOAT);
+    const size = Math.max(0.001, this.duck);
+    this.inflatable.visible = this.duck > 0.04;
+    this.inflatable.scale.set(0.45 + size * 0.55, size, 0.6 + size * 0.4);
+    this.inflatable.position.y = (Math.min(1, size) - 1) * 1.1; // comes up from underneath
+    const h = (x, z) => Math.max(terrainHeight(x, z), rampHeight(x, z), this.ride);
     const fx = Math.sin(this.heading), fz = Math.cos(this.heading);
     const front = h(this.pos.x + fx * 2, this.pos.z + fz * 2), back = h(this.pos.x - fx * 2, this.pos.z - fz * 2);
     const pitch = airborne ? Math.max(-0.35, Math.min(0.35, -this.vel.y * 0.03)) : -Math.atan2(front - back, 4);

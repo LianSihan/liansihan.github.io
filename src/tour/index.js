@@ -1,6 +1,6 @@
 // Ties the world together: renderer, camera, input and the on-screen route map.
 import * as THREE from 'three';
-import { STOPS, dock } from './map.js';
+import { STOPS, dock, approach } from './map.js';
 import { Bus } from './bus.js';
 import { Loose } from './loose.js';
 import { buildIslands } from './islands.js';
@@ -16,7 +16,7 @@ const START = { x: HOME.x + 1.2, z: HOME.z + 6.5, heading: 1.15 };
  * @param entries  [{ id, name, card: () => Node }] in route order, read from the page
  */
 export async function createTour(canvas, entries) {
-  await Promise.all([document.fonts.load('800 20px Overpass'), document.fonts.load('900 20px Overpass')]);
+  await Promise.all([document.fonts.load('800 20px Grandstander'), document.fonts.load('900 20px Grandstander')]);
 
   const coarse = matchMedia('(pointer: coarse)').matches;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -50,18 +50,11 @@ export async function createTour(canvas, entries) {
   const focus = new THREE.Vector3(HOME.x, 1, HOME.z);
   const stops = STOPS.map((s, i) => ({ ...s, ...entries[i], number: i + 1 }));
 
-  const nextStop = () => {
-    const from = stops.findIndex((s) => s.id === (at?.id ?? lastVisited));
-    for (let i = 1; i <= stops.length; i++) {
-      const s = stops[(from + i) % stops.length];
-      if (!visited.has(s.id)) return s;
-    }
-    return null;
-  };
-  let lastVisited = 'home';
+  let lastStop = stops[0];
+  const nextStop = () => stops[lastStop.number % stops.length]; // round and round, like any bus
 
   // ---- Route map (HUD) ----
-  const hud = { root: $('#hud'), line: $('#line'), next: $('#next'), card: $('#card'), arrow: $('#arrow'), hint: $('#hint'), stick: $('#stick') };
+  const hud = { root: $('#hud'), line: $('#line'), next: $('#next'), nextLabel: $('#next small'), nextName: $('#next strong'), nextButton: $('#next button'), card: $('#card'), arrow: $('#arrow'), hint: $('#hint'), stick: $('#stick') };
   const buttons = stops.map((s) => {
     const li = document.createElement('li'), b = document.createElement('button');
     b.type = 'button';
@@ -75,16 +68,17 @@ export async function createTour(canvas, entries) {
   });
 
   function refresh() {
-    const next = nextStop(), going = bus.path && bus.goal;
+    const going = bus.path && bus.goal, target = going || nextStop();
     stops.forEach((s, i) => {
       buttons[i].classList.toggle('seen', visited.has(s.id));
       buttons[i].classList.toggle('going', going?.id === s.id);
       if (at?.id === s.id) buttons[i].setAttribute('aria-current', 'location'); else buttons[i].removeAttribute('aria-current');
     });
-    const label = going ? `Driving to ${going.name}` : next ? `Next stop: ${next.name}` : 'You have seen every stop';
-    hud.next.querySelector('span').textContent = label;
-    hud.next.querySelector('b').textContent = going ? 'Stop' : next ? 'Drive me there' : 'Say hello';
-    bus.setBoard(going || next ? `${(going || next).number}  ${(going || next).name.toUpperCase()}` : 'THANKS FOR RIDING');
+    hud.nextLabel.textContent = going ? 'On the way to' : 'Next stop';
+    hud.nextName.textContent = target.name;
+    hud.nextButton.textContent = going ? 'Stop' : 'Go';
+    hud.nextButton.classList.toggle('plain', !!going);
+    bus.setBoard(`${target.number}  ${target.name.toUpperCase()}`);
   }
 
   function go(stop) {
@@ -96,9 +90,8 @@ export async function createTour(canvas, entries) {
     refresh();
   }
 
-  hud.next.addEventListener('click', () => {
-    if (bus.path) { bus.path = null; refresh(); return; }
-    go(nextStop() ?? stops.at(-1));
+  hud.nextButton.addEventListener('click', () => {
+    if (bus.path) { bus.path = null; refresh(); } else go(nextStop());
   });
 
   function showCard(stop) {
@@ -111,10 +104,7 @@ export async function createTour(canvas, entries) {
     hud.card.hidden = true;
     hud.root.classList.remove('has-card');
   }
-  hud.card.addEventListener('click', (e) => {
-    if (e.target.closest('[data-close]')) hideCard();
-    if (e.target.closest('[data-next]')) go(nextStop() ?? stops.at(-1));
-  });
+  hud.card.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) hideCard(); });
 
   // ---- Input: keys, or drag anywhere for a stick ----
   const keys = new Set(), stick = { x: 0, z: 0 };
@@ -154,12 +144,11 @@ export async function createTour(canvas, entries) {
   canvas.addEventListener('pointerup', release);
   canvas.addEventListener('pointercancel', release);
 
-  function honk() { sounds.horn(); bus.hop = 0.25; }
+  function honk() { if (bus.afloat > 0.5) sounds.squeak(); else sounds.horn(); bus.hop = 0.25; }
   $('#horn').addEventListener('click', honk);
   $('#sound').addEventListener('click', (e) => {
     sounds.muted = !sounds.muted;
     e.currentTarget.setAttribute('aria-pressed', String(!sounds.muted));
-    e.currentTarget.textContent = sounds.muted ? 'Sound off' : 'Sound on';
   });
 
   // ---- Camera ----
@@ -170,7 +159,7 @@ export async function createTour(canvas, entries) {
 
     // Parked view for the top of the page: low, looking past the bus at the block
     const side = tall ? 0 : -Math.min(15, (w / h) * 8);
-    const parked = { x: HOME.x + side, y: 3, z: HOME.z + (tall ? 15 : -1), dist: tall ? 104 : 62, elev: tall ? 0.5 : 0.42, yaw: (tall ? 0.25 : 0.62) + (calm ? 0 : Math.sin(time * 0.15) * 0.05) };
+    const parked = { x: HOME.x + side, y: 3, z: HOME.z + (tall ? 15 : 1.5), dist: tall ? 104 : 68, elev: tall ? 0.5 : 0.42, yaw: (tall ? 0.25 : 0.62) + (calm ? 0 : Math.sin(time * 0.15) * 0.05) };
     // Driving view: always the same way up, so "up" on the stick is always up the screen
     const card = hud.card.hidden ? 0 : 1;
     const drive = {
@@ -194,7 +183,7 @@ export async function createTour(canvas, entries) {
   const point = new THREE.Vector3();
   function updateArrow() {
     const target = (bus.path && bus.goal) || nextStop();
-    if (!touring || !target || !hud.card.hidden) { hud.arrow.hidden = true; return; }
+    if (!touring || !hud.card.hidden) { hud.arrow.hidden = true; return; }
     const d = dock(target), w = canvas.clientWidth, h = canvas.clientHeight;
     point.set(d.x, 2, d.z).project(camera);
     const inside = Math.abs(point.x) < 0.85 && Math.abs(point.y) < 0.7;
@@ -219,6 +208,7 @@ export async function createTour(canvas, entries) {
       if ((x || z) && !hud.hint.hidden) hud.hint.hidden = true;
       bus.update(dt, { x: x / len, z: z / len }, world.solids, time);
       if (bus.landed && bus.speed > 6) sounds.thud();
+      if (bus.popped) sounds.inflate();
       loose.update(dt, bus, () => sounds.thud());
       if (wasDriving && !bus.path) refresh();
 
@@ -226,7 +216,7 @@ export async function createTour(canvas, entries) {
       // Passing through on the way somewhere else does not count as stopping
       if (here && here.id !== at?.id && (bus.arrived || (!bus.path && bus.speed < 5))) {
         at = here;
-        lastVisited = here.id;
+        lastStop = here;
         visited.add(here.id);
         sounds.bell();
         showCard(here);
@@ -298,13 +288,22 @@ export async function createTour(canvas, entries) {
   run();
 
   return {
-    start() {
+    /** With an id, the bus starts just off that island's beach and drives in. */
+    start(id) {
       touring = true;
       hud.root.hidden = false;
-      hud.hint.hidden = false;
-      at = stops[0]; // already at the first stop, so do not announce it
-      refresh();
+      hud.hint.hidden = !!id;
+      at = lastStop = stops[0]; // already at the first stop, so do not announce it
       sounds.unlock();
+      if (id && id !== HOME.id) {
+        const stop = stops.find((s) => s.id === id), sea = approach(stop);
+        at = null;
+        bus.place(sea.x, sea.z + 8, Math.PI);
+        look.set(sea.x, 1.5, sea.z);
+        blend = 1;
+        go(stop);
+      } else if (id) showCard(at);
+      refresh();
       run();
     },
     stop() {
@@ -315,11 +314,11 @@ export async function createTour(canvas, entries) {
       hud.arrow.hidden = true;
       bus.place(START.x, START.z, START.heading);
       at = null;
+      look.set(HOME.x, 3, HOME.z);
       run();
       if (calm) { step(0); moveCamera(0); renderer.render(scene, camera); }
     },
     /** Freeze while one of the real games is open on top. */
     pause(on) { paused = on; run(); },
-    go: (id) => go(stops.find((s) => s.id === id)),
   };
 }

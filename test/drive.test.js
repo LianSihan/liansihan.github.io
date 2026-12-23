@@ -35,6 +35,18 @@ test('the bus drives itself from every stop to every other and parks there', () 
   }
 });
 
+test('the duck comes up at sea and is packed away on land', () => {
+  const bus = new Bus(scene), run = (s) => { for (let t = 0; t < s; t += DT) bus.update(DT, still, solids, t); };
+  bus.place(0, 9.5, 0);
+  run(1);
+  assert.equal(bus.duck, 0);
+  bus.driveTo(STOPS[1]);
+  run(4);
+  assert.ok(bus.afloat > 0.9 && Math.abs(bus.duck - 1) < 0.1, `duck at ${bus.duck.toFixed(2)}`);
+  run(10);
+  assert.ok(bus.duck < 0.05, `still ${bus.duck.toFixed(2)} on land`);
+});
+
 test('ramps throw the bus in the air and it comes back down', () => {
   for (const r of RAMPS) {
     const bus = new Bus(scene), dir = { x: Math.sin(r.angle), z: Math.cos(r.angle) };

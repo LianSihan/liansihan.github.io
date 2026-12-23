@@ -100,7 +100,7 @@ export function buildSea(scene) {
   }
 
   // Wake: a pool of foam rings that spread and sink
-  const wake = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 10).rotateX(-Math.PI / 2),
+  const wake = new THREE.InstancedMesh(new THREE.CircleGeometry(1.1, 10).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: '#dff5f2' }), 60);
   wake.frustumCulled = false;
   const puffs = Array.from({ length: 60 }, () => ({ x: 0, z: 0, age: 9 }));
@@ -113,20 +113,27 @@ export function buildSea(scene) {
     material.uniforms.uGloom.value = gloom;
     dashes.material.color.setScalar(1 - gloom * 0.5);
     wake.material.color.set('#dff5f2').multiplyScalar(1 - gloom * 0.55);
+    if (bus.popped) { // splash
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        puffs[next] = { x: bus.pos.x + Math.cos(a) * 3.6, z: bus.pos.z + Math.sin(a) * 4.2, age: i % 2 ? -0.08 : 0 };
+        next = (next + 1) % puffs.length;
+      }
+    }
     since += bus.speed * dt;
-    if (bus.afloat > 0.5 && bus.pos.y < 0.2 && since > 0.7) {
+    if (bus.afloat > 0.5 && bus.pos.y < 0.8 && since > 0.7) {
       since = 0;
       for (const s of [-1, 1]) {
         puffs[next] = {
-          x: bus.pos.x - Math.sin(bus.heading) * 2.4 + Math.cos(bus.heading) * s * 0.8,
-          z: bus.pos.z - Math.cos(bus.heading) * 2.4 - Math.sin(bus.heading) * s * 0.8, age: 0,
+          x: bus.pos.x - Math.sin(bus.heading) * 3.6 + Math.cos(bus.heading) * s * 1.5,
+          z: bus.pos.z - Math.cos(bus.heading) * 3.6 - Math.sin(bus.heading) * s * 1.5, age: 0,
         };
         next = (next + 1) % puffs.length;
       }
     }
     puffs.forEach((p, i) => {
       p.age += dt;
-      const size = p.age < 1.3 ? Math.sin((p.age / 1.3) * Math.PI) * 0.75 + 0.05 : 0;
+      const size = p.age > 0 && p.age < 1.3 ? Math.sin((p.age / 1.3) * Math.PI) * 0.75 + 0.05 : 0;
       o.position.set(p.x, 0.03, p.z);
       o.rotation.y = 0;
       o.scale.setScalar(size);

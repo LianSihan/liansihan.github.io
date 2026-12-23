@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Lian Sihan, game programmer</title>
   <meta name="description" content="Game programmer and student in Singapore. Drive a bus around my games, or just read about them.">
-  <meta name="theme-color" content="#1378a0">
+  <meta name="theme-color" content="#13788f">
   <link rel="canonical" href="https://liansihan.github.io/">
   <meta property="og:title" content="Lian Sihan, game programmer">
   <meta property="og:description" content="Drive a bus around my games, or just read about them.">
@@ -13,7 +13,8 @@
   <meta property="og:url" content="https://liansihan.github.io/">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/img/icon.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/fonts/overpass.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/grandstander.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/style.css">
   <script type="module" src="assets/js/page.js"></script>
 </head>
@@ -25,136 +26,162 @@
     <div class="intro">
       <h1>Lian Sihan</h1>
       <p>Game programmer and student in Singapore. I make games in Unity and C++, and fix bugs in open source tools.</p>
-      <p class="actions">
-        <button type="button" class="button" id="start" hidden>Take the bus</button>
-        <a class="button plain" href="#games">See my games</a>
-      </p>
+      <div class="actions">
+        <button type="button" class="btn" id="start" hidden>Take the bus</button>
+        <a class="btn plain" href="#games">See my games</a>
+      </div>
       <p id="start-problem" role="alert" hidden>The 3D part did not start on this device. Everything is on the page below.</p>
     </div>
 
     <!-- On-screen controls while driving -->
     <div id="hud" hidden>
       <div class="hud-top">
-        <button type="button" id="leave">Back to the page</button>
-        <span>
-          <button type="button" id="horn">Horn</button>
-          <button type="button" id="sound" aria-pressed="true">Sound on</button>
-        </span>
+        <button type="button" class="btn plain" id="leave">Exit</button>
+        <button type="button" class="btn plain icon" id="horn" aria-label="Horn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l9 5V4L7 9z"/><path d="M20 8.5c1.3 2 1.3 5 0 7"/></svg>
+        </button>
+        <button type="button" class="btn plain icon" id="sound" aria-label="Sound" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.2" cy="18" r="2.8"/><circle cx="17.2" cy="16" r="2.8"/><path class="off" d="M3 3l18 18"/></svg>
+        </button>
       </div>
-      <p id="hint"><span class="keys">Drive with WASD or the arrow keys.</span><span class="touch">Drag anywhere to drive.</span> Or tap a stop below and the bus takes you.</p>
+      <p id="hint"><span class="keys">Drive with WASD or the arrow keys.</span><span class="touch">Drag anywhere to drive.</span> Or pick a stop below.</p>
       <div id="arrow" aria-hidden="true" hidden><i></i><b></b></div>
       <div id="stick" aria-hidden="true" hidden><i></i></div>
-      <aside id="card" aria-live="polite" hidden></aside>
+      <aside id="card" class="panel" aria-live="polite" hidden></aside>
       <nav class="route" aria-label="Bus stops">
-        <button type="button" id="next"><span></span><b></b></button>
         <ol id="line"></ol>
+        <div id="next">
+          <p><small>Next stop</small><strong></strong></p>
+          <button type="button" class="btn">Go</button>
+        </div>
       </nav>
     </div>
   </header>
 
-  <main class="line-page">
+  <main>
 
-    <article class="stop" id="about" data-stop="home" data-name="Start">
-      <h2><b>1</b>About me</h2>
-      <div class="text">
-        <p data-card>I study Game Development &amp; Technology at Nanyang Polytechnic. I like gameplay code most: combat, boss AI, cameras and shaders.</p>
-        <p>Most of what I have shipped was made with a team, usually against a deadline. Outside school I send fixes to open source projects, mainly command-line tools written in Rust and C.</p>
-        <p>I am looking for somewhere to grow as a programmer. <a href="#contact">Get in touch</a> if that sounds useful.</p>
+    <!-- Every stop has the same parts in the same order: number and name, one line of
+         facts, the story, then buttons. Parts marked data-card also show in the 3D world. -->
+
+    <article class="stop" id="about" data-stop="home">
+      <img class="island" src="assets/img/stop-home.webp" width="1000" height="700" alt="The green bus riding on a giant rubber duck">
+      <div class="panel">
+        <h2><b>1</b><span>About me</span></h2>
+        <p class="facts" data-card>Game Development &amp; Technology, Nanyang Polytechnic</p>
+        <p data-card>I like gameplay code most: combat, boss AI, cameras and shaders. Most of what I have shipped was made with a team, usually against a deadline.</p>
+        <ul class="skills" data-card>
+          <li>C++</li><li>C#</li><li>Unity</li><li>Unreal</li><li>HLSL</li><li>OpenGL</li><li>Rust</li><li>C</li><li>JavaScript</li><li>React</li><li>SQL</li><li>SQLite</li><li>PlayFab</li>
+        </ul>
+        <div class="actions" data-card>
+          <a class="btn" href="https://linkedin.com/in/liansihan">LinkedIn</a>
+          <button type="button" class="btn plain" data-drive="home">Drive here</button>
+        </div>
       </div>
-      <dl class="facts">
-        <dt>Most used</dt><dd>C++, C#, Unity</dd>
-        <dt>Also use</dt><dd>Unreal, HLSL, OpenGL, Rust, C, JavaScript</dd>
-        <dt>Online as</dt><dd>DedSwet on <a href="https://dedswet.itch.io">itch.io</a>, LianSihan on <a href="https://github.com/LianSihan">GitHub</a></dd>
-      </dl>
     </article>
 
-    <article class="stop" id="games" data-stop="lights-camera-fight" data-name="Lights, Camera, Fight!">
-      <h2><b>2</b>Lights, Camera, Fight!</h2>
-      <figure class="wide">
-        <img data-card src="assets/img/lcf-boss.webp" width="1280" height="720" alt="The player, a kid in a bug helmet, squares up to a giant black monster in his living room">
-      </figure>
-      <div class="text">
-        <p data-card>A kid films his own monster movie, and his imagination turns the house into boss fights. A 3D action-adventure made in Unity by a team of three.</p>
-        <ul>
-          <li>I designed, built and optimised the two-phase boss AI, a state machine in C#.</li>
-          <li>I wrote the custom combat system.</li>
-          <li>I built the dialogue system and hooked up the audio.</li>
-        </ul>
-        <p class="actions" data-card>
-          <button type="button" class="button" data-play="games/lights-camera-fight/index.html">Play in the browser</button>
-          <a class="button plain" href="https://cottonoun.itch.io/lights-camera-fight">itch.io page</a>
-        </p>
-        <p class="small" data-card>About 70 MB. You will want a keyboard and mouse.</p>
+    <article class="stop" id="games" data-stop="lights-camera-fight">
+      <img class="island" src="assets/img/stop-lights-camera-fight.webp" width="1000" height="700" loading="lazy" alt="An island set up like a cardboard monster movie on a picnic cloth">
+      <div class="panel">
+        <h2><b>2</b><span>Lights, Camera, Fight!</span></h2>
+        <p class="facts" data-card>Unity, C#. Team of three. 2026</p>
+        <p data-card>A kid films his own monster movie, and his imagination turns the house into boss fights.</p>
+        <p data-card>I built the two-phase boss AI, the combat system, and the dialogue and audio.</p>
+        <div class="actions" data-card>
+          <button type="button" class="btn" data-play="games/lights-camera-fight/index.html">Play it now</button>
+          <a class="btn plain" href="https://cottonoun.itch.io/lights-camera-fight">itch.io</a>
+          <button type="button" class="btn plain" data-drive="lights-camera-fight">Drive here</button>
+        </div>
       </div>
       <div class="shots">
+        <img src="assets/img/lcf-boss.webp" width="1280" height="720" loading="lazy" alt="The player, a kid in a bug helmet, squares up to a giant black monster in his living room">
         <img src="assets/img/lcf-crayons.webp" width="800" height="450" loading="lazy" alt="Top-down fight on a striped picnic cloth, dodging crayons">
         <img src="assets/img/lcf-friend.webp" width="800" height="450" loading="lazy" alt="Fighting a friend who wears a cardboard box on his head">
       </div>
     </article>
 
-    <article class="stop side" data-stop="vergil-adventure" data-name="Vergil Adventure" id="vergil-adventure">
-      <h2><b>3</b>Vergil Adventure</h2>
-      <figure><img src="assets/img/island-vergil-adventure.webp" width="960" height="720" loading="lazy" alt="Its island in the bus tour: a giant sword stuck in the ground between stone pillars sliced in half"></figure>
-      <div class="text">
-        <p data-card>A fast 3D hack-and-slash inspired by Devil May Cry and Umamusume, with its own combat and parry system. Made in Unity.</p>
-        <p data-card>I wrote the shaders: custom lighting models, vertex displacement and post-processing, in HLSL and Shader Graph.</p>
+    <article class="stop" id="vergil-adventure" data-stop="vergil-adventure">
+      <img class="island" src="assets/img/stop-vergil-adventure.webp" width="1000" height="700" loading="lazy" alt="A grey island with a giant sword stuck in the ground between pillars sliced in half">
+      <div class="panel">
+        <h2><b>3</b><span>Vergil Adventure</span></h2>
+        <p class="facts" data-card>Unity, C#, HLSL, Shader Graph</p>
+        <p data-card>A fast 3D hack-and-slash inspired by Devil May Cry and Umamusume, with its own combat and parry system.</p>
+        <p data-card>I wrote the shaders: custom lighting models, vertex displacement and post-processing.</p>
+        <div class="actions" data-card>
+          <a class="btn" href="https://dedswet.itch.io">My itch.io page</a>
+          <button type="button" class="btn plain" data-drive="vergil-adventure">Drive here</button>
+        </div>
       </div>
     </article>
 
-    <article class="stop side" data-stop="weeping-scarce" data-name="Weeping Scarce" id="weeping-scarce">
-      <h2><b>4</b>Weeping Scarce</h2>
-      <figure><img src="assets/img/island-weeping-scarce.webp" width="960" height="720" loading="lazy" alt="Its island in the bus tour: a dark house with lit windows, surrounded by stone angels"></figure>
-      <div class="text">
+    <article class="stop" id="weeping-scarce" data-stop="weeping-scarce">
+      <img class="island" src="assets/img/stop-weeping-scarce.webp" width="1000" height="700" loading="lazy" alt="A dark island with a haunted house, dead trees and stone angels">
+      <div class="panel">
+        <h2><b>4</b><span>Weeping Scarce</span></h2>
+        <p class="facts" data-card>C++, OpenGL. For Windows</p>
         <p data-card>A first-person horror game. Get out of a dark house before the statues wake up. Inspired by the Weeping Angels.</p>
-        <p data-card>Written in C++ and OpenGL. I built the first-person camera: movement, look and head bob.</p>
-        <p class="actions" data-card><a class="button plain" href="https://dedswet.itch.io/weeping-scarce">Download for Windows</a></p>
+        <p data-card>I built the first-person camera: movement, look and head bob.</p>
+        <div class="actions" data-card>
+          <a class="btn" href="https://dedswet.itch.io/weeping-scarce">Download</a>
+          <button type="button" class="btn plain" data-drive="weeping-scarce">Drive here</button>
+        </div>
       </div>
     </article>
 
-    <article class="stop" data-stop="small-games" data-name="Small games" id="small-games">
-      <h2><b>5</b>Small games</h2>
-      <div class="text"><p data-card>Jam entries, team projects and prototypes. All of them run in the browser.</p></div>
-      <ul class="games" data-card>
-        <li><a href="https://dedswet.itch.io/good-dog">Good Dog?</a> <span>Adventure for Brackeys Game Jam 2026.2</span></li>
-        <li><a href="https://randomcai.itch.io/next-stop-auntie">Next Stop, Auntie!</a> <span>Your first day as a Singapore bus driver. Team of five</span></li>
-        <li><a href="https://randomcai.itch.io/where-is-dexter">Where is Dexter?</a> <span>2D horror platformer in a glitching forest. Team of seven</span></li>
-        <li><a href="https://dedswet.itch.io/not-pixel-gun-3d">Not Pixel Gun 3D</a> <span>Shooter with slides, dashes and leaning</span></li>
-        <li><a href="https://dedswet.itch.io/2d-platformer">Cuphead “Inspired” Platformer</a> <span>Prototype</span></li>
-        <li><a href="https://dedswet.itch.io/car-game">Car Game</a> <span>Prototype with turbo, bombs and missiles</span></li>
-      </ul>
-    </article>
-
-    <article class="stop side" data-stop="open-source" data-name="Open source" id="open-source">
-      <h2><b>6</b>Open source</h2>
-      <figure><img src="assets/img/island-open-source.webp" width="960" height="720" loading="lazy" alt="Its island in the bus tour: a giant seashell with a command prompt, a flying bat and a floating graph"></figure>
-      <div class="text">
-        <p data-card>I am currently sending fixes to three projects:</p>
-        <ul data-card>
-          <li><a href="https://github.com/nushell/nushell/pulls?q=is%3Apr+author%3ALianSihan">nushell</a>, a shell for structured data, in Rust</li>
-          <li><a href="https://github.com/DeusData/codebase-memory-mcp/pulls?q=is%3Apr+author%3ALianSihan">codebase-memory-mcp</a>, code search for AI agents, in C</li>
-          <li><a href="https://github.com/sharkdp/bat/pulls?q=is%3Apr+author%3ALianSihan">bat</a>, a nicer <code>cat</code>, in Rust</li>
+    <article class="stop" id="small-games" data-stop="small-games">
+      <img class="island" src="assets/img/stop-small-games.webp" width="1000" height="700" loading="lazy" alt="An island with a giant husky, an arcade cabinet and floating platforms">
+      <div class="panel">
+        <h2><b>5</b><span>Small games</span></h2>
+        <p class="facts" data-card>Unity. All of them run in the browser</p>
+        <ul class="list" data-card>
+          <li><a href="https://dedswet.itch.io/good-dog">Good Dog?</a> Adventure for Brackeys Game Jam 2026.2</li>
+          <li><a href="https://randomcai.itch.io/next-stop-auntie">Next Stop, Auntie!</a> First day as a Singapore bus driver</li>
+          <li><a href="https://randomcai.itch.io/where-is-dexter">Where is Dexter?</a> Horror platformer in a glitching forest</li>
+          <li><a href="https://dedswet.itch.io/not-pixel-gun-3d">Not Pixel Gun 3D</a> Shooter with slides and dashes</li>
         </ul>
-        <p>The links go to my pull requests, so you can read the code and the reviews.</p>
+        <div class="actions" data-card>
+          <a class="btn" href="https://dedswet.itch.io">All my games</a>
+          <button type="button" class="btn plain" data-drive="small-games">Drive here</button>
+        </div>
       </div>
     </article>
 
-    <article class="stop last" data-stop="contact" data-name="Say hello" id="contact">
-      <h2><b>7</b>Say hello</h2>
-      <div class="text">
-        <p data-card>Email is best. I am looking for a chance to grow as a programmer, so tell me what you are working on.</p>
-        <p class="actions" data-card>
-          <a class="button" href="mailto:liansihan2006@gmail.com">liansihan2006@gmail.com</a>
-          <a class="button plain" href="https://linkedin.com/in/liansihan">LinkedIn</a>
-          <a class="button plain" href="https://github.com/LianSihan">GitHub</a>
-          <a class="button plain" href="https://dedswet.itch.io">itch.io</a>
-        </p>
+    <article class="stop" id="open-source" data-stop="open-source">
+      <img class="island" src="assets/img/stop-open-source.webp" width="1000" height="700" loading="lazy" alt="A dockyard island with a giant seashell showing a command prompt, a flying bat and a floating graph">
+      <div class="panel">
+        <h2><b>6</b><span>Open source</span></h2>
+        <p class="facts" data-card>Rust, C</p>
+        <ul class="list" data-card>
+          <li><a href="https://github.com/nushell/nushell/pulls?q=is%3Apr+author%3ALianSihan">nushell</a> A shell for structured data</li>
+          <li><a href="https://github.com/DeusData/codebase-memory-mcp/pulls?q=is%3Apr+author%3ALianSihan">codebase-memory-mcp</a> Code search for AI agents</li>
+          <li><a href="https://github.com/sharkdp/bat/pulls?q=is%3Apr+author%3ALianSihan">bat</a> A nicer cat, for reading files</li>
+        </ul>
+        <p>I am sending fixes to all three. The links go to my pull requests, so you can read the code and the reviews.</p>
+        <div class="actions" data-card>
+          <a class="btn" href="https://github.com/LianSihan">My GitHub</a>
+          <button type="button" class="btn plain" data-drive="open-source">Drive here</button>
+        </div>
+      </div>
+    </article>
+
+    <article class="stop" id="contact" data-stop="contact">
+      <img class="island" src="assets/img/stop-contact.webp" width="1000" height="700" loading="lazy" alt="An island with a big red post box and a phone booth">
+      <div class="panel">
+        <h2><b>7</b><span>Say hello</span></h2>
+        <p class="facts" data-card>liansihan2006@gmail.com</p>
+        <p data-card>I am looking for a chance to grow as a programmer. Email is best, so tell me what you are working on.</p>
+        <div class="actions" data-card>
+          <a class="btn" href="mailto:liansihan2006@gmail.com">Email me</a>
+          <a class="btn plain" href="https://github.com/LianSihan">GitHub</a>
+          <button type="button" class="btn plain" data-drive="contact">Drive here</button>
+        </div>
       </div>
     </article>
 
   </main>
 
-  <dialog id="player" aria-label="Lights, Camera, Fight!">
-    <form method="dialog"><span>Lights, Camera, Fight!</span><button>Close game</button></form>
+  <dialog id="player" class="panel" aria-label="Lights, Camera, Fight!">
+    <form method="dialog"><h2><b>2</b><span>Lights, Camera, Fight!</span></h2><button class="btn plain">Close</button></form>
+    <p>About 70 MB to load. You will want a keyboard and mouse.</p>
     <div class="screen"></div>
   </dialog>
 

@@ -4,22 +4,17 @@ const $ = (sel) => document.querySelector(sel);
 
 const canvas = $('#world'), startButton = $('#start'), player = $('#player');
 const articles = [...document.querySelectorAll('[data-stop]')];
+const nameOf = (article) => article.querySelector('h2 span').textContent;
 
 let tour = null, loading = null;
 
-/** What pops up in the tour when you reach a stop: a short version of the same article. */
-function card(article, number) {
-  const box = document.createElement('div');
-  const title = document.createElement('h2'), num = document.createElement('b');
-  num.textContent = number;
-  title.append(num, article.dataset.name);
-  box.append(title);
-  for (const el of article.querySelectorAll('[data-card]')) box.append(el.cloneNode(true));
-  const foot = document.createElement('div');
-  foot.className = 'card-foot';
-  foot.innerHTML = '<button type="button" class="link" data-next>Next stop</button><button type="button" class="link" data-close>Close</button>';
-  box.append(foot);
-  return box;
+/** What pops up in the tour when you reach a stop: the same panel as on the page, minus the extras. */
+function card(article) {
+  const parts = document.createDocumentFragment(), title = article.querySelector('h2').cloneNode(true);
+  title.insertAdjacentHTML('beforeend', '<button type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>');
+  parts.append(title);
+  for (const el of article.querySelectorAll('[data-card]')) parts.append(el.cloneNode(true));
+  return parts;
 }
 
 const canRun3d = () => {
@@ -28,31 +23,33 @@ const canRun3d = () => {
 
 function load() {
   loading ??= import('./tour/index.js')
-    .then(({ createTour }) => createTour(canvas, articles.map((a, i) => ({ id: a.dataset.stop, name: a.dataset.name, card: () => card(a, i + 1) }))))
+    .then(({ createTour }) => createTour(canvas, articles.map((a) => ({ id: a.dataset.stop, name: nameOf(a), card: () => card(a) }))))
     .then((t) => { tour = t; document.body.classList.add('world-ready'); return t; });
   return loading;
 }
 
-async function start() {
+async function start(id) {
   startButton.disabled = true;
-  startButton.textContent = 'Starting the bus…';
+  startButton.textContent = 'Starting…';
   try {
     await load();
     if (location.hash !== '#tour') history.pushState(null, '', '#tour');
-    enter();
+    enter(id);
   } catch (err) {
     console.error(err);
     $('#start-problem').hidden = false; // the page below still has everything
+    scrollTo(0, 0);
   }
   startButton.disabled = false;
   startButton.textContent = 'Take the bus';
 }
 
-function enter() {
+let cameFrom = 0;
+function enter(id) {
+  cameFrom = scrollY;
   document.body.classList.add('touring');
-  scrollTo(0, 0);
   for (const el of document.querySelectorAll('body > :not(.stage, dialog, script)')) el.inert = true;
-  tour.start();
+  tour.start(id);
   canvas.focus({ preventScroll: true });
 }
 
@@ -61,12 +58,14 @@ function leave() {
   document.body.classList.remove('touring');
   for (const el of document.querySelectorAll('[inert]')) el.inert = false;
   tour.stop();
-  startButton.focus({ preventScroll: true });
+  scrollTo({ top: cameFrom, behavior: 'instant' });
 }
 
 if (canRun3d()) {
   startButton.hidden = false;
-  startButton.addEventListener('click', start);
+  document.body.classList.add('can-drive');
+  startButton.addEventListener('click', () => start());
+  for (const b of document.querySelectorAll('[data-drive]')) b.addEventListener('click', () => start(b.dataset.drive));
   // The back button leaves the tour, as people on phones will expect.
   addEventListener('popstate', () => { if (location.hash === '#tour') start(); else leave(); });
   $('#leave').addEventListener('click', () => { history.replaceState(null, '', location.pathname); leave(); });

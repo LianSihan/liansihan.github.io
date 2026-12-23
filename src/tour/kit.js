@@ -123,7 +123,7 @@ export function sign(w, h, draw, pxPerUnit = 64) {
   return mesh;
 }
 
-export const font = (weight, px) => `${weight} ${px}px Overpass, "Arial Narrow", Arial, sans-serif`;
+export const font = (weight, px) => `${weight} ${px}px Grandstander, "Arial Rounded MT Bold", Arial, sans-serif`;
 
 /** Seeded random numbers, so the world looks the same on every visit. */
 export function dice(seed) {

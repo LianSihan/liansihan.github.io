@@ -1,6 +1,6 @@
 # liansihan.github.io
 
-My portfolio: a normal page about my games, with a small 3D world on top where you drive a bus from one project to the next.
+My portfolio: a normal page about my games, with a small 3D world on top where you drive a bus from one project to the next. At sea it rides a rubber duck.
 
 ![A green double-decker bus on an island in front of a block of flats](assets/img/share.jpg)
 
@@ -14,7 +14,7 @@ My portfolio: a normal page about my games, with a small 3D world on top where y
 - `src/tour/kit.js` builds every model from flat-coloured shapes and gives them the ink outline. There are no model files.
 - `src/tour/islands.js` is the scenery, one function per stop.
 
-Built with [three.js](https://threejs.org). The font is [Overpass](https://github.com/RedHatOfficial/Overpass).
+Built with [three.js](https://threejs.org). The fonts are [Grandstander](https://github.com/Etcetera-Type-Co/Grandstander) and [Figtree](https://github.com/erikdkennedy/figtree).
 
 ## Working on it
 
