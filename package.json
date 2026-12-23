@@ -1,0 +1,14 @@
+{
+  "name": "liansihan.github.io",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node -e \"fs.rmSync('assets/js',{recursive:true,force:true})\" && esbuild src/page.js --bundle --splitting --format=esm --minify --target=es2022 --outdir=assets/js",
+    "dev": "esbuild src/page.js --bundle --splitting --format=esm --outdir=assets/js --servedir=.",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}
